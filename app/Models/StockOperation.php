@@ -35,7 +35,7 @@ class StockOperation extends Model
         return $this->belongsTo(Seller::class);
     }
 
-    public function stockMovements(): HasMany
+    public function movements(): HasMany
     {
         return $this->hasMany(StockMovement::class, 'operation_id');
     }

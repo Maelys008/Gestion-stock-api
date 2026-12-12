@@ -29,7 +29,7 @@ class Article extends Model
         return $this->hasMany(Stock::class);
     }
 
-    public function stockMovements(): HasMany
+    public function movements(): HasMany
     {
         return $this->hasMany(StockMovement::class);
     }

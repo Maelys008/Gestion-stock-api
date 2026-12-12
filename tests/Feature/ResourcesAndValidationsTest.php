@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use PHPUnit\Framework\Attributes\Test;
 use App\Enums\StockMovementType;
 use App\Enums\StockOperationType;
 use App\Http\Requests\Article\ArticleRequest;
 use App\Http\Requests\Seller\SellerRequest;
+use App\Http\Requests\StockOperation\IndexStockOperationRequest;
 use App\Http\Requests\StockOperation\SaleRequest;
 use App\Http\Requests\StockOperation\SupplyRequest;
 use App\Http\Requests\StockOperation\TransferRequest;
@@ -26,6 +26,7 @@ use App\Models\Store;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class ResourcesAndValidationsTest extends TestCase
@@ -431,5 +432,21 @@ class ResourcesAndValidationsTest extends TestCase
 
         $this->assertTrue($validator->fails());
         $this->assertTrue($validator->errors()->has('quantity'));
+    }
+
+    #[Test]
+    public function stock_operation_index_accepts_to_without_from(): void
+    {
+        $request = IndexStockOperationRequest::create(
+            '/api/stock-operations?to=2026-12-31',
+            'GET'
+        );
+
+        $validator = Validator::make(
+            $request->query(),
+            $request->rules()
+        );
+
+        $this->assertTrue($validator->passes());
     }
 }
