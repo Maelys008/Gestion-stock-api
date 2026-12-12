@@ -1,426 +1,784 @@
-
 {
-  "info": {
-    "name": "Gestion Stock API",
-    "description": "Collection de tests de l'API de gestion multi-magasins. Authentification Sanctum et principales opérations métier.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://127.0.0.1:8000/api"
+    "info": {
+        "name": "Gestion Stock API - Scénarios de validation",
+        "description": "Exécution séquentielle des 9 scénarios métier sur une base fraîche avec les données de démonstration. Lancer la collection entière dans Postman Runner.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
-    {
-      "key": "token",
-      "value": ""
-    },
-    {
-      "key": "storeId",
-      "value": "1"
-    },
-    {
-      "key": "secondStoreId",
-      "value": "2"
-    },
-    {
-      "key": "articleId",
-      "value": "1"
-    },
-    {
-      "key": "sellerId",
-      "value": "1"
-    },
-    {
-      "key": "operationId",
-      "value": ""
-    }
-  ],
-  "item": [
-    {
-      "name": "Authentification",
-      "item": [
+    "variable": [
+        { "key": "baseUrl", "value": "http://127.0.0.1:8000/api" },
+        { "key": "token", "value": "" },
+        { "key": "storeId", "value": "" },
+        { "key": "secondStoreId", "value": "" },
+        { "key": "articleId", "value": "" },
+        { "key": "sellerId", "value": "" },
+        { "key": "secondSellerId", "value": "" },
+        { "key": "operationId", "value": "" },
+        { "key": "stockAfterSupply", "value": "" },
+        { "key": "stockBeforeExcessSale", "value": "" },
+        { "key": "stockBeforeWrongSellerSale", "value": "" },
+        { "key": "sourceBeforeFailedTransfer", "value": "" },
+        { "key": "destinationBeforeFailedTransfer", "value": "" },
+        { "key": "sourceAfterFailedTransfer", "value": "" },
+        { "key": "destinationAfterFailedTransfer", "value": "" }
+    ],
+    "item": [
         {
-          "name": "Login",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"vendeur1@example.com\",\n  \"password\": \"password\"\n}"
-            },
-            "url": "{{baseUrl}}/login"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 200) {",
-                  "    const response = pm.response.json();",
-                  "    pm.collectionVariables.set('token', response.data.token);",
-                  "    console.log('Token enregistré.');",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Mon profil",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              }
-            ],
-            "url": "{{baseUrl}}/me"
-          }
-        },
-        {
-          "name": "Logout",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              }
-            ],
-            "url": "{{baseUrl}}/logout"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 200) {",
-                  "    pm.collectionVariables.unset('token');",
-                  "    console.log('Token supprimé de la collection.');",
-                  "}"
-                ]
-              }
-            }
-          ]
+            "name": "Scénarios métier - exécuter dans l'ordre",
+            "item": [
+                {
+                    "name": "0 - Connexion vendeur de démonstration",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/login",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"email\": \"vendeur1@example.com\",\n  \"password\": \"password\"\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Connexion réussie\", function () { pm.response.to.have.status(200); });",
+                                    "const j = pm.response.json();",
+                                    "const token = j.data?.token ?? j.token;",
+                                    "pm.test(\"Token reçu\", function () { pm.expect(token).to.be.a(\"string\").and.not.empty; });",
+                                    "if (token) pm.collectionVariables.set(\"token\", token);"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "1.1 - Créer le magasin principal",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stores",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"code\": \"MAG-TEST-01\",\n  \"name\": \"Magasin de test\",\n  \"address\": \"Cotonou\"\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Création réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "if ([200, 201].includes(pm.response.code)) {",
+                                    "    const j = pm.response.json();",
+                                    "    const d = j.data ?? j;",
+                                    "    if (d.id !== undefined) pm.collectionVariables.set(\"storeId\", String(d.id));",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "1.2 - Créer un second magasin",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stores",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"code\": \"MAG-TEST-02\",\n  \"name\": \"Magasin de test 2\",\n  \"address\": \"Porto-Novo\"\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Création réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "if ([200, 201].includes(pm.response.code)) {",
+                                    "    const j = pm.response.json();",
+                                    "    const d = j.data ?? j;",
+                                    "    if (d.id !== undefined) pm.collectionVariables.set(\"secondStoreId\", String(d.id));",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "1.3 - Créer un article",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/articles",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"sku\": \"ART-TEST-01\",\n  \"name\": \"Article de test\",\n  \"description\": \"Article créé depuis Postman\",\n  \"price\": 2500\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Création réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "if ([200, 201].includes(pm.response.code)) {",
+                                    "    const j = pm.response.json();",
+                                    "    const d = j.data ?? j;",
+                                    "    if (d.id !== undefined) pm.collectionVariables.set(\"articleId\", String(d.id));",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "1.4 - Créer un vendeur dans le magasin principal",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/sellers",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"store_id\": \"{{storeId}}\",\n  \"first_name\": \"Paul\",\n  \"last_name\": \"Test\",\n  \"email\": \"paul.test@example.com\",\n  \"password\": \"password\",\n  \"is_active\": true\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Création réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "if ([200, 201].includes(pm.response.code)) {",
+                                    "    const j = pm.response.json();",
+                                    "    const d = j.data ?? j;",
+                                    "    if (d.id !== undefined) pm.collectionVariables.set(\"sellerId\", String(d.id));",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "1.5 - Créer un vendeur dans le second magasin",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/sellers",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"store_id\": \"{{secondStoreId}}\",\n  \"first_name\": \"Marie\",\n  \"last_name\": \"Test\",\n  \"email\": \"marie.test@example.com\",\n  \"password\": \"password\",\n  \"is_active\": true\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Création réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "if ([200, 201].includes(pm.response.code)) {",
+                                    "    const j = pm.response.json();",
+                                    "    const d = j.data ?? j;",
+                                    "    if (d.id !== undefined) pm.collectionVariables.set(\"secondSellerId\", String(d.id));",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "2 - Approvisionner le magasin (10 unités)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stock-operations/supply",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"store_id\": \"{{storeId}}\",\n  \"article_id\": \"{{articleId}}\",\n  \"quantity\": 10,\n  \"reason\": \"Approvisionnement initial du scénario\"\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Approvisionnement accepté\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "const j = pm.response.json(); const d = j.data ?? j;",
+                                    "if (d.id) pm.collectionVariables.set(\"operationId\", String(d.id));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "3 - Consulter le stock après approvisionnement",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stocks?store_id={{storeId}}&article_id={{articleId}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Consultation du stock réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "const j = pm.response.json();",
+                                    "let rows = Array.isArray(j.data) ? j.data : (j.data && Array.isArray(j.data.data) ? j.data.data : []);",
+                                    "const row = rows.find(x => String(x.article_id ?? x.article?.id) === String(pm.collectionVariables.get(\"articleId\")));",
+                                    "pm.test(\"Stock de l'article trouvé\", function () { pm.expect(row, \"Article absent de la réponse\").to.exist; });",
+                                    "if (row) {",
+                                    "    const q = Number(row.quantity);",
+                                    "    pm.collectionVariables.set(\"stockAfterSupply\", String(q));",
+                                    "    pm.test(\"Stock après approvisionnement = 10\", function () { pm.expect(q).to.eql(10); });",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "4 - Enregistrer une vente de 2 unités",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stock-operations/sale",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"store_id\": \"{{storeId}}\",\n  \"article_id\": \"{{articleId}}\",\n  \"seller_id\": \"{{sellerId}}\",\n  \"quantity\": 2,\n  \"reason\": \"Vente normale du scénario\"\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Vente acceptée\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "5.1 - Mémoriser le stock avant la vente excessive",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stocks?store_id={{storeId}}&article_id={{articleId}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Consultation du stock réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "const j = pm.response.json();",
+                                    "let rows = Array.isArray(j.data) ? j.data : (j.data && Array.isArray(j.data.data) ? j.data.data : []);",
+                                    "const row = rows.find(x => String(x.article_id ?? x.article?.id) === String(pm.collectionVariables.get(\"articleId\")));",
+                                    "pm.test(\"Stock de l'article trouvé\", function () { pm.expect(row, \"Article absent de la réponse\").to.exist; });",
+                                    "if (row) {",
+                                    "    pm.collectionVariables.set(\"stockBeforeExcessSale\", String(Number(row.quantity)));",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "5.2 - Refuser une vente supérieure au stock disponible",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stock-operations/sale",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"store_id\": \"{{storeId}}\",\n  \"article_id\": \"{{articleId}}\",\n  \"seller_id\": \"{{sellerId}}\",\n  \"quantity\": 999999,\n  \"reason\": \"Test de dépassement de stock\"\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"La vente excessive est refusée (422)\", function () { pm.response.to.have.status(422); });",
+                                    "const j = pm.response.json();",
+                                    "pm.test(\"Code métier insufficient_stock\", function () { pm.expect(j.code).to.eql(\"insufficient_stock\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "5.3 - Vérifier que le stock n'a pas bougé",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stocks?store_id={{storeId}}&article_id={{articleId}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Consultation du stock réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "const j = pm.response.json();",
+                                    "let rows = Array.isArray(j.data) ? j.data : (j.data && Array.isArray(j.data.data) ? j.data.data : []);",
+                                    "const row = rows.find(x => String(x.article_id ?? x.article?.id) === String(pm.collectionVariables.get(\"articleId\")));",
+                                    "pm.test(\"Stock inchangé après refus\", function () {",
+                                    "    pm.expect(Number(row.quantity)).to.eql(Number(pm.collectionVariables.get(\"stockBeforeExcessSale\")));",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "6.1 - Mémoriser le stock avant la vente par un vendeur d'un autre magasin",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stocks?store_id={{storeId}}&article_id={{articleId}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Consultation du stock réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "const j = pm.response.json();",
+                                    "let rows = Array.isArray(j.data) ? j.data : (j.data && Array.isArray(j.data.data) ? j.data.data : []);",
+                                    "const row = rows.find(x => String(x.article_id ?? x.article?.id) === String(pm.collectionVariables.get(\"articleId\")));",
+                                    "pm.test(\"Stock de l'article trouvé\", function () { pm.expect(row, \"Article absent de la réponse\").to.exist; });",
+                                    "if (row) {",
+                                    "    pm.collectionVariables.set(\"stockBeforeWrongSellerSale\", String(Number(row.quantity)));",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "6.2 - Refuser une vente par le vendeur d'un autre magasin",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stock-operations/sale",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"store_id\": \"{{storeId}}\",\n  \"article_id\": \"{{articleId}}\",\n  \"seller_id\": \"{{secondSellerId}}\",\n  \"quantity\": 1,\n  \"reason\": \"Test vendeur d'un autre magasin\"\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Vente refusée (422)\", function () { pm.response.to.have.status(422); });",
+                                    "const j = pm.response.json();",
+                                    "pm.test(\"Code métier seller_store_mismatch\", function () { pm.expect(j.code).to.eql(\"seller_store_mismatch\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "6.3 - Vérifier que le stock n'a pas bougé",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stocks?store_id={{storeId}}&article_id={{articleId}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Consultation du stock réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "const j = pm.response.json();",
+                                    "let rows = Array.isArray(j.data) ? j.data : (j.data && Array.isArray(j.data.data) ? j.data.data : []);",
+                                    "const row = rows.find(x => String(x.article_id ?? x.article?.id) === String(pm.collectionVariables.get(\"articleId\")));",
+                                    "pm.test(\"Stock inchangé après refus\", function () {",
+                                    "    pm.expect(Number(row.quantity)).to.eql(Number(pm.collectionVariables.get(\"stockBeforeWrongSellerSale\")));",
+                                    "});"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "7 - Transférer 3 unités vers le second magasin",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stock-operations/transfer",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"from_store_id\": \"{{storeId}}\",\n  \"to_store_id\": \"{{secondStoreId}}\",\n  \"article_id\": \"{{articleId}}\",\n  \"quantity\": 3,\n  \"reason\": \"Transfert normal du scénario\"\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Transfert accepté\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "8.1 - Mémoriser le stock source avant le transfert impossible",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stocks?store_id={{storeId}}&article_id={{articleId}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Consultation du stock réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "const j = pm.response.json();",
+                                    "let rows = Array.isArray(j.data) ? j.data : (j.data && Array.isArray(j.data.data) ? j.data.data : []);",
+                                    "const row = rows.find(x => String(x.article_id ?? x.article?.id) === String(pm.collectionVariables.get(\"articleId\")));",
+                                    "if (row) pm.collectionVariables.set(\"sourceBeforeFailedTransfer\", String(Number(row.quantity)));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "8.2 - Mémoriser le stock destination avant le transfert impossible",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stocks?store_id={{secondStoreId}}&article_id={{articleId}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Consultation du stock réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "const j = pm.response.json();",
+                                    "let rows = Array.isArray(j.data) ? j.data : (j.data && Array.isArray(j.data.data) ? j.data.data : []);",
+                                    "const row = rows.find(x => String(x.article_id ?? x.article?.id) === String(pm.collectionVariables.get(\"articleId\")));",
+                                    "if (row) pm.collectionVariables.set(\"destinationBeforeFailedTransfer\", String(Number(row.quantity)));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "8.3 - Refuser un transfert supérieur au stock disponible",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stock-operations/transfer",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"from_store_id\": \"{{storeId}}\",\n  \"to_store_id\": \"{{secondStoreId}}\",\n  \"article_id\": \"{{articleId}}\",\n  \"quantity\": 999999,\n  \"reason\": \"Test de transfert impossible\"\n}",
+                            "options": { "raw": { "language": "json" } }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Le transfert impossible est refusé (422)\", function () { pm.response.to.have.status(422); });",
+                                    "const j = pm.response.json();",
+                                    "pm.test(\"Code métier insufficient_stock\", function () { pm.expect(j.code).to.eql(\"insufficient_stock\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "8.4 - Vérifier que le stock source n'a pas changé",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stocks?store_id={{storeId}}&article_id={{articleId}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Consultation du stock réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "const j = pm.response.json();",
+                                    "let rows = Array.isArray(j.data) ? j.data : (j.data && Array.isArray(j.data.data) ? j.data.data : []);",
+                                    "const row = rows.find(x => String(x.article_id ?? x.article?.id) === String(pm.collectionVariables.get(\"articleId\")));",
+                                    "if (row) {",
+                                    "    const q = Number(row.quantity);",
+                                    "    pm.collectionVariables.set(\"sourceAfterFailedTransfer\", String(q));",
+                                    "    pm.test(\"Quantité source identique avant/après\", function () { pm.expect(q).to.eql(Number(pm.collectionVariables.get(\"sourceBeforeFailedTransfer\"))); });",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "8.5 - Vérifier que le stock destination n'a pas changé",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stocks?store_id={{secondStoreId}}&article_id={{articleId}}"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Consultation du stock réussie\", function () { pm.expect(pm.response.code).to.be.oneOf([200, 201]); });",
+                                    "const j = pm.response.json();",
+                                    "let rows = Array.isArray(j.data) ? j.data : (j.data && Array.isArray(j.data.data) ? j.data.data : []);",
+                                    "const row = rows.find(x => String(x.article_id ?? x.article?.id) === String(pm.collectionVariables.get(\"articleId\")));",
+                                    "if (row) {",
+                                    "    const q = Number(row.quantity);",
+                                    "    pm.collectionVariables.set(\"destinationAfterFailedTransfer\", String(q));",
+                                    "    pm.test(\"Quantité destination identique avant/après\", function () { pm.expect(q).to.eql(Number(pm.collectionVariables.get(\"destinationBeforeFailedTransfer\"))); });",
+                                    "}"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "9 - Consulter l'historique des mouvements de l'article dans le magasin source",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            { "key": "Accept", "value": "application/json" },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{token}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/stores/{{storeId}}/articles/{{articleId}}/movements"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Historique consultable\", function () { pm.response.to.have.status(200); });",
+                                    "const j = pm.response.json();",
+                                    "const rows = Array.isArray(j.data) ? j.data : (j.data && Array.isArray(j.data.data) ? j.data.data : []);",
+                                    "pm.test(\"L'historique contient au moins un mouvement\", function () { pm.expect(rows.length).to.be.greaterThan(0); });"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
         }
-      ]
-    },
-    {
-      "name": "Magasins",
-      "item": [
-        {
-          "name": "Lister les magasins",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/stores"
-          }
-        },
-        {
-          "name": "Créer un magasin",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"code\": \"MAG-TEST-01\",\n  \"name\": \"Magasin de test\",\n  \"address\": \"Cotonou\"\n}"
-            },
-            "url": "{{baseUrl}}/stores"
-          }
-        },
-        {
-          "name": "Consulter un magasin",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/stores/{{storeId}}"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Vendeurs",
-      "item": [
-        {
-          "name": "Lister les vendeurs",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/sellers"
-          }
-        },
-        {
-          "name": "Créer un vendeur",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"store_id\": {{storeId}},\n  \"first_name\": \"Paul\",\n  \"last_name\": \"Test\",\n  \"email\": \"paul.test@example.com\",\n  \"password\": \"password\",\n  \"is_active\": true\n}"
-            },
-            "url": "{{baseUrl}}/sellers"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Articles",
-      "item": [
-        {
-          "name": "Lister les articles",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/articles"
-          }
-        },
-        {
-          "name": "Créer un article",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"sku\": \"ART-TEST-01\",\n  \"name\": \"Article de test\",\n  \"description\": \"Article créé depuis Postman\",\n  \"price\": 2500\n}"
-            },
-            "url": "{{baseUrl}}/articles"
-          }
-        },
-        {
-          "name": "Consulter un article",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/articles/{{articleId}}"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Stocks",
-      "item": [
-        {
-          "name": "Lister les stocks",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/stocks?store_id={{storeId}}"
-          }
-        },
-        {
-          "name": "Lister les stocks faibles",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/stocks/low?store_id={{storeId}}"
-          }
-        },
-        {
-          "name": "Approvisionner un stock",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"store_id\": {{storeId}},\n  \"article_id\": {{articleId}},\n  \"quantity\": 10,\n  \"reason\": \"Approvisionnement de test\"\n}"
-            },
-            "url": "{{baseUrl}}/stock-operations/supply"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 200 || pm.response.code === 201) {",
-                  "    const response = pm.response.json();",
-                  "    if (response.data && response.data.id) {",
-                  "        pm.collectionVariables.set('operationId', response.data.id);",
-                  "    }",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Effectuer une vente",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"store_id\": {{storeId}},\n  \"article_id\": {{articleId}},\n  \"seller_id\": {{sellerId}},\n  \"quantity\": 2,\n  \"reason\": \"Vente de test\"\n}"
-            },
-            "url": "{{baseUrl}}/stock-operations/sale"
-          }
-        },
-        {
-          "name": "Transférer du stock",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"from_store_id\": {{storeId}},\n  \"to_store_id\": {{secondStoreId}},\n  \"article_id\": {{articleId}},\n  \"quantity\": 3,\n  \"reason\": \"Transfert de test\"\n}"
-            },
-            "url": "{{baseUrl}}/stock-operations/transfer"
-          }
-        },
-        {
-          "name": "Historique des mouvements",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/stores/{{storeId}}/articles/{{articleId}}/movements"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Opérations",
-      "item": [
-        {
-          "name": "Lister les opérations",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/stock-operations"
-          }
-        },
-        {
-          "name": "Consulter une opération",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/stock-operations/{{operationId}}"
-          }
-        }
-      ]
-    }
-  ]
+    ]
 }
