@@ -87,7 +87,7 @@ Les extensions PHP nécessaires à Laravel et SQLite doivent être activées.
 ### Cloner le projet
 
 ```bash
-git clone <URL_DU_DEPOT>
+git clone https://github.com/Maelys008/Gestion-stock-api.git
 cd gestion-stock-api
 ```
 
