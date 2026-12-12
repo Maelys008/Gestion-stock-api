@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enum\StockOperationType;
+use App\Enums\StockOperationType;
 use App\Models\Seller;
 use App\Models\StockMovement;
 use Illuminate\Database\Eloquent\Model;

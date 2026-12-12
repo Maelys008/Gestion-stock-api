@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enum\StockMovementType;
+use App\Enums\StockMovementType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
