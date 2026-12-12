@@ -104,6 +104,7 @@ class CatalogApiTest extends TestCase
             'first_name' => 'Jean',
             'last_name' => 'Koffi',
             'email' => 'jean.api@example.com',
+            'password' => 'password',
             'is_active' => true,
         ]);
 

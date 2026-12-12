@@ -82,6 +82,7 @@ class ResourcesAndValidationsTest extends TestCase
             'first_name' => 'Jean',
             'last_name' => 'Koffi',
             'email' => 'jean@test.com',
+            'password' => 'password',
             'is_active' => true,
         ]);
 
@@ -234,6 +235,7 @@ class ResourcesAndValidationsTest extends TestCase
             'first_name' => 'Jean',
             'last_name' => 'Koffi',
             'email' => 'new@test.com',
+            'password' => 'password',
         ], (new SellerRequest)->rules());
 
         $this->assertTrue($validator->passes());

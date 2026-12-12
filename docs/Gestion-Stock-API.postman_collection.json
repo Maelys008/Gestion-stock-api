@@ -1,0 +1,426 @@
+
+{
+  "info": {
+    "name": "Gestion Stock API",
+    "description": "Collection de tests de l'API de gestion multi-magasins. Authentification Sanctum et principales opérations métier.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "storeId",
+      "value": "1"
+    },
+    {
+      "key": "secondStoreId",
+      "value": "2"
+    },
+    {
+      "key": "articleId",
+      "value": "1"
+    },
+    {
+      "key": "sellerId",
+      "value": "1"
+    },
+    {
+      "key": "operationId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentification",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"vendeur1@example.com\",\n  \"password\": \"password\"\n}"
+            },
+            "url": "{{baseUrl}}/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('token', response.data.token);",
+                  "    console.log('Token enregistré.');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mon profil",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.unset('token');",
+                  "    console.log('Token supprimé de la collection.');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Magasins",
+      "item": [
+        {
+          "name": "Lister les magasins",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/stores"
+          }
+        },
+        {
+          "name": "Créer un magasin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"MAG-TEST-01\",\n  \"name\": \"Magasin de test\",\n  \"address\": \"Cotonou\"\n}"
+            },
+            "url": "{{baseUrl}}/stores"
+          }
+        },
+        {
+          "name": "Consulter un magasin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/stores/{{storeId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vendeurs",
+      "item": [
+        {
+          "name": "Lister les vendeurs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/sellers"
+          }
+        },
+        {
+          "name": "Créer un vendeur",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"store_id\": {{storeId}},\n  \"first_name\": \"Paul\",\n  \"last_name\": \"Test\",\n  \"email\": \"paul.test@example.com\",\n  \"password\": \"password\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{baseUrl}}/sellers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Articles",
+      "item": [
+        {
+          "name": "Lister les articles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/articles"
+          }
+        },
+        {
+          "name": "Créer un article",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"ART-TEST-01\",\n  \"name\": \"Article de test\",\n  \"description\": \"Article créé depuis Postman\",\n  \"price\": 2500\n}"
+            },
+            "url": "{{baseUrl}}/articles"
+          }
+        },
+        {
+          "name": "Consulter un article",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/articles/{{articleId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Stocks",
+      "item": [
+        {
+          "name": "Lister les stocks",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/stocks?store_id={{storeId}}"
+          }
+        },
+        {
+          "name": "Lister les stocks faibles",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/stocks/low?store_id={{storeId}}"
+          }
+        },
+        {
+          "name": "Approvisionner un stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"store_id\": {{storeId}},\n  \"article_id\": {{articleId}},\n  \"quantity\": 10,\n  \"reason\": \"Approvisionnement de test\"\n}"
+            },
+            "url": "{{baseUrl}}/stock-operations/supply"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    if (response.data && response.data.id) {",
+                  "        pm.collectionVariables.set('operationId', response.data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Effectuer une vente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"store_id\": {{storeId}},\n  \"article_id\": {{articleId}},\n  \"seller_id\": {{sellerId}},\n  \"quantity\": 2,\n  \"reason\": \"Vente de test\"\n}"
+            },
+            "url": "{{baseUrl}}/stock-operations/sale"
+          }
+        },
+        {
+          "name": "Transférer du stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from_store_id\": {{storeId}},\n  \"to_store_id\": {{secondStoreId}},\n  \"article_id\": {{articleId}},\n  \"quantity\": 3,\n  \"reason\": \"Transfert de test\"\n}"
+            },
+            "url": "{{baseUrl}}/stock-operations/transfer"
+          }
+        },
+        {
+          "name": "Historique des mouvements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/stores/{{storeId}}/articles/{{articleId}}/movements"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Opérations",
+      "item": [
+        {
+          "name": "Lister les opérations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-operations"
+          }
+        },
+        {
+          "name": "Consulter une opération",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/stock-operations/{{operationId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

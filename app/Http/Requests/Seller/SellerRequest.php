@@ -27,6 +27,7 @@ class SellerRequest extends FormRequest
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:sellers,email'],
+            'password' => ['required', 'string', 'min:8'],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }

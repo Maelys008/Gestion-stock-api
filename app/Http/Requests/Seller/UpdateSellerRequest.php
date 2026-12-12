@@ -36,6 +36,7 @@ class UpdateSellerRequest extends FormRequest
                 'max:255',
                 Rule::unique('sellers', 'email')->ignore($seller),
             ],
+            'password' => ['sometimes', 'string', 'min:8'],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }
